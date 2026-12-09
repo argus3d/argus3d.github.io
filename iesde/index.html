@@ -54,6 +54,7 @@ const MARKER_IMG = 'marcador.jpg';
 const MARKER_ASPECT = 1450 / 4340;          // altura / largura do marcador (largura = 1 unidade)
 const MUSIC = 'snowy-christmas_main-full.mp3';
 const SCALE = 3;                             // escala geral da cena (modelos, posições e neve)
+const SMOOTH = 6;                            // suavização do rastreio: menor = mais suave (e mais atraso), maior = mais responsivo
 const FLAKE_SIZE = 0.035;                    // tamanho do floco de neve (fração da largura do marcador, antes da escala)
 // Modelos: arquivo, tamanho (maior dimensão, em unidades de marcador), posição x/y no marcador
 const ITEMS = {
@@ -158,7 +159,7 @@ $('start').onclick = async () => {
     setStatus('Carregando modelos 3D…');
     const url = URL.createObjectURL(new Blob([mind]));
 
-    const mindar = new MindARThree({ container: $('ar'), imageTargetSrc: url, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: 0.0001, filterBeta: 1000 });
+    const mindar = new MindARThree({ container: $('ar'), imageTargetSrc: url, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: 0.0001, filterBeta: 0.01, missTolerance: 10 });
     const { renderer, scene, camera } = mindar;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const anchor = mindar.addAnchor(0);
@@ -172,7 +173,10 @@ $('start').onclick = async () => {
     const load = f => new Promise((res, rej) => loader.load(f, res, undefined, rej));
     const [gScroll, gTree, gGift] = await Promise.all(Object.values(ITEMS).map(i => load(i.file)));
     const scroll = place(gScroll, ITEMS.scroll), tree = place(gTree, ITEMS.tree), gift = place(gGift, ITEMS.gift);
-    const world = new THREE.Group(); world.scale.setScalar(SCALE); anchor.group.add(world);
+    const world = new THREE.Group(); world.scale.setScalar(SCALE);
+    // grupo suavizado: segue o marcador com interpolação em vez de copiar a pose crua (tira o tremor)
+    const smooth = new THREE.Group(); smooth.visible = false; smooth.add(world); scene.add(smooth);
+    const tp = new THREE.Vector3(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(); let snap = true;
     world.add(scroll.root, tree.root, gift.root);
 
     // animação do pergaminho (abre ao encontrar o marcador)
@@ -201,6 +205,12 @@ $('start').onclick = async () => {
     const clock = new THREE.Clock();
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
+      if (anchor.group.visible) {
+        anchor.group.matrix.decompose(tp, tq, ts);
+        if (snap) { smooth.position.copy(tp); smooth.quaternion.copy(tq); smooth.scale.copy(ts); snap = false; }
+        else { const a = 1 - Math.exp(-dt * SMOOTH); smooth.position.lerp(tp, a); smooth.quaternion.slerp(tq, a); smooth.scale.lerp(ts, a); }
+      } else snap = true;
+      smooth.visible = anchor.group.visible;
       mixer.update(dt);
       snow.userData.update(dt, t);
       tree.inner.rotation.y = Math.sin(t * .6) * .15;
