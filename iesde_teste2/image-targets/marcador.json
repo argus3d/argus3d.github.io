@@ -1,0 +1,23 @@
+{
+  "type": "PLANAR",
+  "properties": {
+    "top": 1203,
+    "left": 0,
+    "width": 1450,
+    "height": 1933,
+    "isRotated": false,
+    "originalWidth": 1450,
+    "originalHeight": 4340
+  },
+  "imagePath": "image-targets/marcador_luminance.jpg",
+  "metadata": null,
+  "name": "marcador",
+  "resources": {
+    "originalImage": "marcador_original.jpg",
+    "croppedImage": "marcador_cropped.jpg",
+    "thumbnailImage": "marcador_thumbnail.jpg",
+    "luminanceImage": "marcador_luminance.jpg"
+  },
+  "created": 1796907569099,
+  "updated": 1796907569099
+}
