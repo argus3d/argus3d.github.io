@@ -1,221 +1,213 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Realidade Aumentada de Natal</title>
-<script type="importmap">
-{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
-</script>
-<style>
-  html, body { margin:0; height:100%; overflow:hidden; background:#0b1b2b; font-family:system-ui,Segoe UI,Roboto,sans-serif; color:#fff; }
-  #ar { position:fixed; inset:0; }
-  #ar video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  #ar canvas { position:absolute; inset:0; }
-  .overlay { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:24px; background:radial-gradient(ellipse at top,#1d4a3a 0%,#0b1b2b 70%); }
-  .overlay h1 { margin:0 0 8px; font-size:clamp(26px,6vw,44px); }
-  .overlay p { max-width:420px; opacity:.85; line-height:1.4; }
-  button { margin-top:18px; padding:14px 34px; font-size:18px; border:0; border-radius:999px; background:#c8102e; color:#fff; cursor:pointer; box-shadow:0 6px 18px #0006; }
-  button:disabled { opacity:.6; }
-  #status { margin-top:14px; font-size:14px; min-height:20px; opacity:.8; }
-  #bar { width:240px; height:6px; background:#fff3; border-radius:3px; margin-top:10px; overflow:hidden; display:none; }
-  #bar i { display:block; height:100%; width:0; background:#ffd34d; transition:width .2s; }
-  #hint { position:fixed; left:0; right:0; bottom:28px; z-index:5; text-align:center; font-size:15px; text-shadow:0 1px 4px #000; pointer-events:none; transition:opacity .4s; }
-  #mute { position:fixed; top:14px; right:14px; z-index:6; margin:0; padding:10px 14px; font-size:20px; background:#0008; display:none; }
-  /* neve em CSS (estilo CSSnowflakes): cai pela tela toda enquanto o marcador está visível */
-  #snow { position:fixed; inset:0; z-index:4; overflow:hidden; pointer-events:none; opacity:0; transition:opacity .8s; }
-  #snow.on { opacity:1; }
-  .flake { position:absolute; top:-10%; color:#fff; text-shadow:0 0 5px #0008; user-select:none; will-change:transform; animation:snow-fall 10s linear infinite; }
-  .flake i { display:block; font-style:normal; animation:snow-shake 3s ease-in-out infinite alternate; }
-  @keyframes snow-fall { to { transform:translateY(115vh); } }
-  @keyframes snow-shake { from { transform:translateX(-40px); } to { transform:translateX(40px); } }
-  .hidden { display:none !important; }
-</style>
-</head>
-<body>
-<div id="ar"></div>
-<div id="snow" aria-hidden="true"></div>
-<div id="hint" class="hidden">Aponte a câmera para o marcador 🎄</div>
-<button id="mute">🔊</button>
+<!doctype html>
+<html>
+  <head>
+    <style>
+      /* customizable snowflake styling */
+      .snowflake {
+        color: #fff;
+        font-size: 1em;
+        font-family: Arial, sans-serif;
+        text-shadow: 0 0 5px #000;
+      }
 
-<div class="overlay" id="intro">
-  <h1>🎄 Feliz Natal! ❄️</h1>
-  <p>Toque em iniciar, permita o uso da câmera e aponte para o marcador para ver a mágica.</p>
-  <button id="start">Iniciar</button>
-  <div id="bar"><i></i></div>
-  <div id="status"></div>
+      .snowflake,
+      .snowflake .inner {
+        animation-iteration-count: infinite;
+        animation-play-state: running;
+      }
+      @keyframes snowflakes-fall {
+        0% {
+          transform: translateY(0);
+        }
+        100% {
+          transform: translateY(110vh);
+        }
+      }
+      @keyframes snowflakes-shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(80px);
+        }
+      }
+      .snowflake {
+        position: fixed;
+        top: -10%;
+        z-index: 9999;
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: default;
+        pointer-events: none;
+        animation-name: snowflakes-shake;
+        animation-duration: 3s;
+        animation-timing-function: ease-in-out;
+      }
+      .snowflake .inner {
+        animation-duration: 10s;
+        animation-name: snowflakes-fall;
+        animation-timing-function: linear;
+      }
+      .snowflake:nth-of-type(0) {
+        left: 1%;
+        animation-delay: 0s;
+      }
+      .snowflake:nth-of-type(0) .inner {
+        animation-delay: 0s;
+      }
+      .snowflake:first-of-type {
+        left: 10%;
+        animation-delay: 1s;
+      }
+      .snowflake:first-of-type .inner,
+      .snowflake:nth-of-type(8) .inner {
+        animation-delay: 1s;
+      }
+      .snowflake:nth-of-type(2) {
+        left: 20%;
+        animation-delay: 0.5s;
+      }
+      .snowflake:nth-of-type(2) .inner,
+      .snowflake:nth-of-type(6) .inner {
+        animation-delay: 6s;
+      }
+      .snowflake:nth-of-type(3) {
+        left: 30%;
+        animation-delay: 2s;
+      }
+      .snowflake:nth-of-type(11) .inner,
+      .snowflake:nth-of-type(3) .inner {
+        animation-delay: 4s;
+      }
+      .snowflake:nth-of-type(4) {
+        left: 40%;
+        animation-delay: 2s;
+      }
+      .snowflake:nth-of-type(10) .inner,
+      .snowflake:nth-of-type(4) .inner {
+        animation-delay: 2s;
+      }
+      .snowflake:nth-of-type(5) {
+        left: 50%;
+        animation-delay: 3s;
+      }
+      .snowflake:nth-of-type(5) .inner {
+        animation-delay: 8s;
+      }
+      .snowflake:nth-of-type(6) {
+        left: 60%;
+        animation-delay: 2s;
+      }
+      .snowflake:nth-of-type(7) {
+        left: 70%;
+        animation-delay: 1s;
+      }
+      .snowflake:nth-of-type(7) .inner {
+        animation-delay: 2.5s;
+      }
+      .snowflake:nth-of-type(8) {
+        left: 80%;
+        animation-delay: 0s;
+      }
+      .snowflake:nth-of-type(9) {
+        left: 90%;
+        animation-delay: 1.5s;
+      }
+      .snowflake:nth-of-type(9) .inner {
+        animation-delay: 3s;
+      }
+      .snowflake:nth-of-type(10) {
+        left: 25%;
+        animation-delay: 0s;
+      }
+      .snowflake:nth-of-type(11) {
+        left: 65%;
+        animation-delay: 2.5s;
+      }
+    </style>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Image Targets</title>
+    <meta itemprop="name" content="Image Targets" />
+    <meta name="twitter:title" content="Image Targets" />
+    <meta property="og:title" content="Image Targets" />
+    <meta property="og:site_name" content="Image Targets" />
+    <meta
+      name="description"
+      content="This project demonstrates how to use Image Targets to anchor virtual content to images in the real world."
+    />
+    <meta
+      itemprop="description"
+      content="This project demonstrates how to use Image Targets to anchor virtual content to images in the real world."
+    />
+    <meta
+      property="og:description"
+      content="This project demonstrates how to use Image Targets to anchor virtual content to images in the real world."
+    />
+    <meta
+      name="twitter:description"
+      content="This project demonstrates how to use Image Targets to anchor virtual content to images in the real world."
+    />
+    <script
+      crossorigin="anonymous"
+      src="./external/runtime/runtime.js"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js"
+      async
+      crossorigin="anonymous"
+      data-preload-chunks="slam"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1/dist/landing-page.js"
+      crossorigin="anonymous"
+    ></script>
+    <meta
+      property="og:image"
+      content="https://8thwall.org/studio-image-targets-example/assets/preview.png"
+    />
+  </head>
+  <body>
+    <div class="snowflakes" aria-hidden="true">
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
+  <div class="snowflake">
+    <div class="inner">❅</div>
+  </div>
 </div>
-
-<script type="module">
-import * as THREE from 'three';
-import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
-import { DRACOLoader } from './lib/loaders/DRACOLoader.js';
-import { Compiler, Controller } from './lib/mindar-image.prod.js';
-import { MindARThree } from './lib/mindar-image-three.prod.js';
-
-const $ = id => document.getElementById(id);
-const setStatus = t => $('status').textContent = t;
-
-/* ----------------------------- configuração ----------------------------- */
-const MARKER_IMG = 'marcador.jpg';
-const MARKER_ASPECT = 1450 / 4340;          // altura / largura do marcador (largura = 1 unidade)
-const MUSIC = 'snowy-christmas_main-full.mp3';
-const SCALE = 3;                             // escala geral da cena (modelos, posições e neve)
-// Suavização adaptativa do rastreio: parado usa SMOOTH_STILL (tira a tremedeira), em movimento sobe até SMOOTH_MOVE (acompanha sem atraso)
-const SMOOTH_STILL = 5;                      // menor = menos tremedeira com o celular parado
-const SMOOTH_MOVE = 30;                      // maior = gruda mais no marcador ao mover
-const SMOOTH_POS = 0.02;                     // erro de posição (fração da distância) em que já usa SMOOTH_MOVE
-const SMOOTH_ROT = 0.05;                     // erro de rotação (radianos) em que já usa SMOOTH_MOVE
-const SNOW_COUNT = 36;                       // quantidade de flocos de neve na tela
-// Modelos: arquivo, tamanho (maior dimensão, em unidades de marcador), posição x/y no marcador
-const ITEMS = {
-  scroll: { file: 'pergaminho01.glb', size: 0.75, x: 0,     y: -0.16 },
-  tree:   { file: 'arvore.glb',       size: 0.50, x: -0.36, y: 0 },
-  gift:   { file: 'gift-02.glb',      size: 0.20, x: 0.36,  y: 0 },
-};
-
-/* ------------------- compila o marcador (com cache local) ------------------- */
-function idb() {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open('ar-natal', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('k');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-}
-async function cacheGet(key) { try { const db = await idb(); return await new Promise(r => { const q = db.transaction('k').objectStore('k').get(key); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } catch { return null; } }
-async function cacheSet(key, v) { try { const db = await idb(); db.transaction('k','readwrite').objectStore('k').put(v, key); } catch {} }
-
-async function getMindData() {
-  const head = await fetch(MARKER_IMG, { method: 'HEAD' }).catch(() => null);
-  const key = 'mind-v1-' + (head?.headers.get('content-length') || '') + (head?.headers.get('last-modified') || '');
-  const cached = await cacheGet(key);
-  if (cached) return cached;
-
-  setStatus('Preparando o marcador (só na primeira vez)…');
-  $('bar').style.display = 'block';
-  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = MARKER_IMG; });
-  // reduz a imagem para acelerar a compilação sem perder qualidade de rastreio
-  const W = Math.min(1400, img.naturalWidth), H = Math.round(img.naturalHeight * W / img.naturalWidth);
-  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0, W, H);
-  const compiler = new Compiler();
-  await compiler.compileImageTargets([c], p => { $('bar').firstChild.style.width = p.toFixed(0) + '%'; });
-  const buf = await compiler.exportData();
-  cacheSet(key, buf);
-  return buf;
-}
-
-/* ------------------------- neve (CSS, na tela toda) ------------------------- */
-function makeSnow() {
-  const el = $('snow'), R = (a, b) => a + Math.random() * (b - a);
-  for (let i = 0; i < SNOW_COUNT; i++) {
-    const f = document.createElement('div'), n = document.createElement('i');
-    f.className = 'flake'; n.textContent = '❅❆❄'[i % 3];
-    const fall = R(8, 16), shake = R(2.5, 4.5);
-    f.style.cssText = `left:${R(0, 100).toFixed(1)}%;font-size:${R(.7, 1.9).toFixed(2)}em;opacity:${R(.55, 1).toFixed(2)};animation-duration:${fall.toFixed(1)}s;animation-delay:-${R(0, fall).toFixed(1)}s`;
-    n.style.cssText = `animation-duration:${shake.toFixed(1)}s;animation-delay:-${R(0, shake).toFixed(1)}s`;
-    f.append(n); el.append(f);
-  }
-  return el;
-}
-
-/* -------------------------------- modelos -------------------------------- */
-// Normaliza o tamanho e deixa o modelo "em pé" sobre o marcador (Y do glTF -> Z do marcador)
-function place(gltf, { size, x, y }) {
-  const model = gltf.scene;
-  const box = new THREE.Box3().setFromObject(model);
-  const dim = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const s = size / Math.max(dim.x, dim.y, dim.z);
-  model.position.set(-ctr.x, -box.min.y, -ctr.z);   // base no chão, centrado
-  const inner = new THREE.Group(); inner.add(model); inner.scale.setScalar(s);
-  const stand = new THREE.Group(); stand.add(inner); stand.rotation.x = Math.PI / 2;
-  const root = new THREE.Group(); root.add(stand); root.position.set(x, y, 0.005);
-  return { root, inner, stand };
-}
-
-/* ---------------------------------- main ---------------------------------- */
-$('start').onclick = async () => {
-  $('start').disabled = true;
-  const audio = new Audio(MUSIC); audio.loop = true; audio.volume = 0.8;
-  audio.play().then(() => audio.pause()).catch(() => {}); // desbloqueia o áudio dentro do gesto do usuário
-
-  try {
-    const mind = await getMindData();
-    $('bar').style.display = 'none';
-    setStatus('Carregando modelos 3D…');
-    const url = URL.createObjectURL(new Blob([mind]));
-
-    const mindar = new MindARThree({ container: $('ar'), imageTargetSrc: url, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: 0.001, filterBeta: 10, missTolerance: 10 });
-    const { renderer, scene, camera } = mindar;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    const anchor = mindar.addAnchor(0);
-
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(0.5, -1, 1.5); scene.add(sun);
-    const warm = new THREE.PointLight(0xffd9a0, 1.5, 3); warm.position.set(0, -0.3, 0.6); scene.add(warm);
-
-    const loader = new GLTFLoader();
-    loader.setDRACOLoader(new DRACOLoader().setDecoderPath('./lib/draco/'));
-    const load = f => new Promise((res, rej) => loader.load(f, res, undefined, rej));
-    const [gScroll, gTree, gGift] = await Promise.all(Object.values(ITEMS).map(i => load(i.file)));
-    const scroll = place(gScroll, ITEMS.scroll), tree = place(gTree, ITEMS.tree), gift = place(gGift, ITEMS.gift);
-    const world = new THREE.Group(); world.scale.setScalar(SCALE);
-    // grupo suavizado: segue o marcador com interpolação em vez de copiar a pose crua (tira o tremor)
-    const smooth = new THREE.Group(); smooth.visible = false; smooth.add(world); scene.add(smooth);
-    const tp = new THREE.Vector3(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(); let snap = true;
-    world.add(scroll.root, tree.root, gift.root);
-
-    // animação do pergaminho (abre ao encontrar o marcador)
-    const mixer = new THREE.AnimationMixer(gScroll.scene);
-    const actions = gScroll.animations.map(c => { const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; });
-
-    const snow = makeSnow();
-
-    // música + eventos do marcador
-    let muted = false, fadeTo = 0;
-    const found = $('hint');
-    anchor.onTargetFound = () => {
-      found.classList.add('hidden'); snow.classList.add('on');
-      actions.forEach(a => a.reset().play());
-      if (!muted) { audio.play().catch(() => {}); fadeTo = .8; }
-    };
-    anchor.onTargetLost = () => { found.classList.remove('hidden'); snow.classList.remove('on'); fadeTo = 0; };
-    $('mute').style.display = 'block';
-    $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; fadeTo = muted ? 0 : (anchor.group.visible ? .8 : 0); if (!muted && anchor.group.visible) audio.play(); };
-
-    await mindar.start();
-    $('intro').classList.add('hidden'); found.classList.remove('hidden');
-    // se o áudio for tocado antes do alvo ser detectado, mantém pausado até achar
-    audio.pause(); audio.currentTime = 0;
-
-    const clock = new THREE.Clock();
-    renderer.setAnimationLoop(() => {
-      const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
-      if (anchor.group.visible) {
-        anchor.group.matrix.decompose(tp, tq, ts);
-        if (snap) { smooth.position.copy(tp); smooth.quaternion.copy(tq); smooth.scale.copy(ts); snap = false; }
-        else {
-          const k = Math.min(1, Math.max(smooth.position.distanceTo(tp) / (tp.length() * SMOOTH_POS + 1e-6), smooth.quaternion.angleTo(tq) / SMOOTH_ROT));
-          const a = 1 - Math.exp(-dt * (SMOOTH_STILL + (SMOOTH_MOVE - SMOOTH_STILL) * k * k)); smooth.position.lerp(tp, a); smooth.quaternion.slerp(tq, a); smooth.scale.lerp(ts, a); }
-      } else snap = true;
-      smooth.visible = anchor.group.visible;
-      mixer.update(dt);
-      tree.inner.rotation.y = Math.sin(t * .6) * .15;
-      gift.inner.rotation.y = t * .8;
-      gift.root.position.z = .005 + Math.sin(t * 2) * .012;
-      scroll.root.position.z = .005 + Math.sin(t * 1.2) * .008;
-      // fade da música
-      const v = audio.volume + (fadeTo - audio.volume) * Math.min(1, dt * 3);
-      audio.volume = Math.max(0, Math.min(1, v));
-      if (fadeTo === 0 && audio.volume < .02) audio.pause();
-      renderer.render(scene, camera);
-    });
-  } catch (e) {
-    console.error(e);
-    $('start').disabled = false;
-    setStatus('Erro: ' + (e?.message || e) + (location.protocol === 'file:' ? ' — abra via servidor local (veja iniciar.bat).' : ''));
-  }
-};
-</script>
-</body>
+    <script src="bundle.js"></script>
+  </body>
 </html>
